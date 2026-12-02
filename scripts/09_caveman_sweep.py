@@ -1,5 +1,6 @@
 """Rewired connected caveman graphs (20 caves of 6): stable states of the Axelrod model.
-Usage: python 09_caveman_sweep.py F q runs   (the paper uses F=5, q in {2,5,10,15,20,30}, runs=100)."""
+Usage: python 09_caveman_sweep.py F q runs   (F=5, q in {2,5,10,15,20,30}, runs=100).
+Also records Rae-Taylor crosscutting over all pairs (xc_pop) and over edges (xc_edge), final and initial."""
 import os, sys, json, time, numpy as np, networkx as nx
 from _paths import RES
 from axsim import prepare, simulate, diagnose
@@ -18,6 +19,13 @@ def rewired_caveman(l, s, p, seed):
                     G.remove_edge(u, w); G.add_edge(u, v)
     return G, cave
 
+def xc(sig, pairs_u, pairs_v):
+    """Rae-Taylor crosscutting averaged over feature pairs, on the given vertex pairs."""
+    F = sig.shape[1]
+    eq = sig[pairs_u] == sig[pairs_v]          # (npairs, F)
+    vals = [float(np.mean(eq[:, f] ^ eq[:, g])) for f in range(F) for g in range(f + 1, F)]
+    return float(np.mean(vals))
+
 def run(l, s, F, q, ps, nets, runs):
     out = {}
     for p in ps:
@@ -27,8 +35,13 @@ def run(l, s, F, q, ps, nets, runs):
             P = prepare(G); H = P[0]
             bridges = [(u, v) for u, v in H.edges() if cave[u] != cave[v]]
             omega = max(len(c) for c in nx.find_cliques(H))
+            nn = H.number_of_nodes()
+            iu, iv = np.triu_indices(nn, 1)
+            eu_ = np.array([u for u, v in H.edges()]); ev_ = np.array([v for u, v in H.edges()])
             for r in range(runs):
-                sig, t, ev, Q0 = simulate(P, F, q, 7000 + 100 * g + r)
+                seed = 7000 + 100 * g + r
+                sig0 = np.random.default_rng(seed).integers(0, q, size=(nn, F)).astype(np.int64)
+                sig, t, ev, Q0 = simulate(P, F, q, seed)
                 d = diagnose(H, sig)
                 dom = d['dom']
                 comps = {}
@@ -42,7 +55,9 @@ def run(l, s, F, q, ps, nets, runs):
                                  r_dom=d['r_dom'], r_cul=d['r_cul'], r_f=d['r_f'], r_f_max=d['r_f_max'],
                                  split=d['split'], proper=d['quotient_proper'],
                                  qclique=d['quotient_clique'], omega=omega,
-                                 nbridges=len(bridges), t=t, events=ev))
+                                 nbridges=len(bridges), t=t, events=ev,
+                                 xc_pop=xc(sig, iu, iv), xc_pop0=xc(sig0, iu, iv),
+                                 xc_edge=xc(sig, eu_, ev_), xc_edge0=xc(sig0, eu_, ev_)))
         out[str(p)] = rows
         print(p, np.mean([r['ndom'] for r in rows]), np.mean([r['consensus'] for r in rows]), flush=True)
     return out
