@@ -36,6 +36,10 @@ scripts/05_tables.py               LaTeX table bodies (written to paper/tables/,
 scripts/06_fig_karate.py           karate-club absorbing state and its domain quotient (pygraphviz)
 scripts/07_fig_sweep.py            rewiring-sweep figure, cluster-bootstrap bands
 scripts/08_lattice_animation.py    MP4 animation on a triangular lattice (not part of the paper)
+scripts/09_caveman_sweep.py        rewired caveman graphs (20 caves of 6), F=5, q in {2,5,10,15,20,30}, 500 runs per point
+scripts/10_fig_caveman.py          figure of the caveman experiment (regions, consensus, within-cave share, boundary bridges)
+scripts/11_two_communities_exact.py exact counts of absorbing states by number of domains on two bridged 4-cliques
+scripts/12_two_communities_sim.py  distribution of outcomes reached by the dynamics on the same graph (20,000 runs)
 docs/index.html                    interactive simulator (GitHub Pages)
 tests/test_axelrod.py              unit tests (counting formula, q = 2 identity, closed forms, simulator)
 results/                           JSON outputs used in the paper
@@ -54,6 +58,10 @@ python 05_tables.py
 python 06_fig_karate.py
 python 07_fig_sweep.py
 python 08_lattice_animation.py      # optional, needs ffmpeg
+for q in 2 5 10 15 20 30; do python 09_caveman_sweep.py 5 $q 100; done   # ~1.5 min per q
+python 10_fig_caveman.py
+python 11_two_communities_exact.py  # ~2 min
+python 12_two_communities_sim.py    # ~1 min
 ```
 Random seeds are fixed: in `01_benchmark.py` run j uses seed 1000+j; the random graphs are generated once
 with fixed seeds; in `02_ws_sweep.py` graph realisation g uses seed 100+g. Rerunning the scripts reproduces
@@ -65,6 +73,7 @@ with fixed seeds; in `02_ws_sweep.py` graph realisation g uses seed 100+g. Rerun
 triangle split `split` = numbers of triangles with 0, 1, 2, 3 boundary edges, open-wedge masses `omega_G`,
 `omega_GI`, the colouring check `quotient_proper`, the clique number of the domain quotient
 `quotient_clique`, absorption time `t`, and the total pairwise overlap `Q0`, `Qtau`.
+`caveman_F5_q*.json`: for each rewiring probability, one record per run with `ndom`, `ncul`, `consensus`, the share of domains inside one cave `within`, the largest number of domains in one cave `per_cave_max`, the share of inter-cave edges that are boundary edges `bridge_boundary`, `split`, `quotient_proper`/`proper`, `qclique`, and `r_f`, `r_f_max`, `r_cul`, `r_dom`. `two_cliques_example.json` and `two_cliques_sim.json`: exact counts and simulated frequencies by number of domains.
 `enum.json`: (graph, n, F, q, brute-force count, formula count). `genval.json`: total-variation distance
 and mean waiting times of the simulator's first transition against the exact generator.
 
